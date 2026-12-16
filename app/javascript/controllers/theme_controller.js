@@ -34,4 +34,11 @@ export default class extends Controller {
       html.setAttribute("data-leftbar-hide", "true")
     }
   }
+
+  leftbarHide() {
+    const html = document.querySelector("html");
+    if (html.getAttribute("data-leftbar-type") === "mobile") {
+      html.setAttribute("data-leftbar-hide", "true");
+    }
+  }
 }
