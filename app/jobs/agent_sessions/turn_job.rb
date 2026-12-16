@@ -25,8 +25,8 @@ module AgentSessions
       limit = AgentLoop::Policy.limit_reached(session)
       return session.finish!(:failed, error: limit) if limit
 
-      key = session.agent_computer.account.agent_provider_keys.find_by(provider: "openrouter")
-      return session.finish!(:failed, error: "Add an OpenRouter key in Agent settings first.") unless key
+      key = session.agent_computer.account.agent_provider_keys.for_model(session.model)
+      return session.finish!(:failed, error: AgentProviderKey.provider_for(session.model) == "chatgpt" ? "Sign in with ChatGPT in Agent settings first." : "Add an OpenRouter key in Agent settings first.") unless key
       # Before the first turn, so the system prompt can say where its windows open (and that workspace starts empty).
       # Runs go side by side, each on its own; with none free, this one waits, queued
       return self.class.set(wait: RETRY_FOR_WORKSPACE).perform_later(session) unless session.claim_workspace!
@@ -35,12 +35,12 @@ module AgentSessions
       when :continue then self.class.perform_later(session)
       when :waiting_for_tool then session.waiting_for_tool!
       end
-    rescue Llm::OpenRouter::Error, AgentComputers::PortForward::Error, AgentComputers::ComputerUse::Error => e
+    rescue Llm::Error, AgentComputers::PortForward::Error, AgentComputers::ComputerUse::Error => e
       # A provider hiccup, or the computer out of reach (the tunnel's opened, and the workspace claimed, before the turn
       # does anything): the turn's messages weren't saved, so trying the same turn again is safe
       AgentLoop::Trace.job_failed(e)
       if attempt >= RETRIES
-        return session.finish!(:failed, error: e.is_a?(Llm::OpenRouter::Error) ? "The model failed: #{e.message}" : e.message)
+        return session.finish!(:failed, error: e.is_a?(Llm::Error) ? "The model failed: #{e.message}" : e.message)
       end
 
       self.class.set(wait: 20.seconds * attempt).perform_later(session, attempt + 1)

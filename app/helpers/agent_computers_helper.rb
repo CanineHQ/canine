@@ -3,9 +3,10 @@ module AgentComputersHelper
     render layout: "agent_computers/layout", locals: { agent_computer: }, &block
   end
 
-  # Agents need an OpenRouter key to run; without one, the pages that start runs are disabled
-  def openrouter_key?
-    current_account.agent_provider_keys.exists?(provider: "openrouter")
+  # Agents need a way to call models (an OpenRouter key or a ChatGPT login) to run; without one, the pages that start
+  # runs are disabled
+  def model_key?
+    current_account.agent_provider_keys.exists?
   end
 
   # Copyable kubectl/virtctl recipes for poking at an agent computer from your own machine

@@ -27,11 +27,11 @@ module AgentLoop
     SHOTS_PER_ACTIVITY = 3
 
     def self.call(session)
-      key = session.agent_computer.account.agent_provider_keys.find_by(provider: "openrouter")
+      key = session.agent_computer.account.agent_provider_keys.for_model(session.model)
       activities = session.activities.includes(actions: { screenshot_attachment: :blob }).to_a
       return if key.nil? || (activities.empty? && session.summary.blank?)
 
-      reply = Llm::OpenRouter.new(key.api_key).chat(
+      reply = key.client.chat(
         model: session.model, response_format: { type: "json_object" },
         messages: [ { role: "system", content: PROMPT }, { role: "user", content: log(session, activities) } ]
       )
@@ -43,7 +43,7 @@ module AgentLoop
       # Nothing new is no posts, unless the run failed: then its post says what stopped it
       posts = [] if json["anything_new"] == false && !session.failed?
       save(session, activities, posts)
-    rescue Llm::OpenRouter::Error, JSON::ParserError => e
+    rescue Llm::Error, JSON::ParserError => e
       Rails.logger.info("Couldn't write posts for session #{session.id}: #{e.message}")
     end
 

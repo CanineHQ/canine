@@ -103,7 +103,7 @@ module AgentLoop
 
     def think
       @session.broadcast_thinking(true)
-      Notes.fold(@session, @api_key.api_key)
+      Notes.fold(@session, @api_key)
       reply = ask_model
       reply = ask_model(reasoning: { enabled: false }).tap { |again| again.usage.merge!(added(reply.usage, again.usage)) } if thought_without_answer?(reply)
       @session.update!(turns: @session.turns + 1, input_tokens: @session.input_tokens + reply.usage[:input_tokens],
@@ -117,8 +117,8 @@ module AgentLoop
     end
 
     def ask_model(reasoning: nil)
-      Llm::OpenRouter.new(@api_key.api_key).chat(model: @session.model, messages: Context.messages(@session), tools: Tools.definitions,
-                                                 max_tokens: MAX_OUTPUT_TOKENS, reasoning:)
+      @api_key.client.chat(model: @session.model, messages: Context.messages(@session), tools: Tools.definitions,
+                           max_tokens: MAX_OUTPUT_TOKENS, reasoning:)
     end
 
     def thought_without_answer?(reply)

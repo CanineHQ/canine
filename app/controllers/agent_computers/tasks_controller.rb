@@ -2,7 +2,7 @@
 # instruction, which `draft` compiles into a name, schedule and limits for them to review before saving.
 class AgentComputers::TasksController < AgentComputers::BaseController
   before_action :set_task, only: %i[show edit update destroy run_now]
-  before_action :require_openrouter_key, only: %i[compose run_now]
+  before_action :require_model_key, only: %i[compose run_now]
 
   def index
     @tasks = @agent_computer.tasks.order(:name)
@@ -39,14 +39,14 @@ class AgentComputers::TasksController < AgentComputers::BaseController
   # redirect, rather than rendering the form again: Turbo ignores a form submission answered with a page.)
   def draft
     @task = @agent_computer.tasks.new(task_params.compact_blank) # fields left empty keep their defaults
-    key = current_account.agent_provider_keys.find_by(provider: "openrouter")
-    return redirect_to(agent_provider_keys_path, alert: "Add an OpenRouter key first.") unless key
-
     @task.model = @task.model.presence || @agent_computer.default_model
-    draft = AgentLoop::Compiler.compile(@task.instruction.to_s, api_key: key.api_key, model: @task.model)
+    key = current_account.agent_provider_keys.for_model(@task.model)
+    return redirect_to(agent_provider_keys_path, alert: "Add a key for #{@task.model} first.") unless key
+
+    draft = AgentLoop::Compiler.compile(@task.instruction.to_s, key:, model: @task.model)
     @task.update!(**draft.to_h.compact, enabled: false)
     redirect_to edit_agent_computer_agent_task_path(@agent_computer, @task), notice: "Drafted. Review it, then enable it and save."
-  rescue Llm::OpenRouter::Error => e
+  rescue Llm::Error => e
     flash.now[:alert] = e.message
     render :new, status: :unprocessable_entity
   end
@@ -112,8 +112,8 @@ class AgentComputers::TasksController < AgentComputers::BaseController
     to_feed(notice: session.waiting_in_queue? ? "Queued — it'll start when one of the runs going now finishes." : "On it — watch it run below.")
   end
 
-  def require_openrouter_key
-    to_feed(alert: "Add an OpenRouter key first.") unless helpers.openrouter_key?
+  def require_model_key
+    to_feed(alert: "Add an OpenRouter key or sign in with ChatGPT first.") unless helpers.model_key?
   end
 
   def to_feed(**flash)

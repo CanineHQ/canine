@@ -1,37 +1,62 @@
 <%= content_for :title, "Agent keys" %>
+<% chatgpt = @keys.find(&:chatgpt?) %>
+<% openrouter_keys = @keys.reject(&:chatgpt?) %>
+<% used = ->(keys) { (at = keys.filter_map(&:last_used_at).max) ? "used #{time_ago_in_words(at)} ago" : "not used yet" } %>
 <%= settings_layout do %>
   <h2 class="text-2xl font-bold">Agent keys</h2>
-  <p class="text-sm text-base-content/60 mt-1">The keys agents use to call models. Canine's agent loop runs here, so keys are never sent to your agent computers.</p>
+  <p class="text-sm text-base-content/60 mt-1">How agents call models. Canine's agent loop runs here, so keys are never sent to your agent computers.</p>
   <hr class="mt-3 mb-4 border-t border-base-300" />
 
-  <div class="max-w-2xl">
-    <h3 class="font-semibold text-sm mb-2">Model provider keys</h3>
-    <% if @keys.any? %>
-      <ul class="divide-y divide-base-content/10">
-        <% @keys.each do |key| %>
-          <li class="flex items-center gap-3 py-2 text-sm">
-            <span class="badge badge-sm"><%= AgentProviderKey::PROVIDERS[key.provider] %></span>
-            <span><%= key.name.presence || "Key" %></span>
-            <code class="text-xs"><%= key.masked %></code>
-            <span class="text-xs text-base-content/50"><%= key.last_used_at ? "used #{time_ago_in_words(key.last_used_at)} ago" : "not used yet" %></span>
-            <%= button_to "Delete", agent_provider_key_path(key), method: :delete, class: "btn btn-ghost btn-xs text-error ml-auto",
-              form: { data: { turbo_confirm: "Delete this key? Tasks using it will stop working." } } %>
-          </li>
-        <% end %>
-      </ul>
-    <% else %>
-      <p class="text-sm text-base-content/60">No keys yet.</p>
+  <div class="max-w-2xl space-y-3">
+    <%# ChatGPT: one sign-in per account %>
+    <%= render "agent_provider_keys/connector", name: "ChatGPT", logo: "logos:openai-icon", logo_class: "bg-white",
+          connected: chatgpt.present?,
+          subtitle: chatgpt ? "#{chatgpt.name.presence || "Signed in"} · #{used.([ chatgpt ])}" : "Run ChatGPT models on your ChatGPT plan, no per-token cost" do %>
+      <% if chatgpt %>
+        <li><%= button_to "Sign in with a different account", agent_provider_keys_chatgpt_login_path %></li>
+        <li><%= button_to "Sign out", agent_provider_key_path(chatgpt), method: :delete, class: "text-error",
+                  form: { data: { turbo_confirm: "Sign out of ChatGPT? Tasks on ChatGPT models will stop working." } } %></li>
+      <% else %>
+        <%= button_to "Connect", agent_provider_keys_chatgpt_login_path, class: "btn btn-sm btn-outline" %>
+      <% end %>
     <% end %>
 
-    <%= form_with model: @key, url: agent_provider_keys_path, class: "mt-4 space-y-3" do |form| %>
-      <%= render "shared/error_messages", resource: @key %>
-      <div class="flex gap-2">
-        <%= form.select :provider, AgentProviderKey::PROVIDERS.invert, {}, class: "select select-bordered select-sm" %>
-        <%= form.text_field :name, placeholder: "Name (optional)", class: "input input-bordered input-sm flex-1" %>
+    <%# OpenRouter: any number of keys; Connect (or "Add key") opens the form below the row %>
+    <% form_open = @key.errors.any? %>
+    <div <% unless form_open %>data-controller="content-toggle"<% end %>>
+      <%= render "agent_provider_keys/connector", name: "OpenRouter", logo: "simple-icons:openrouter", logo_class: "bg-[#6467f2] text-white",
+            connected: openrouter_keys.any?,
+            subtitle: openrouter_keys.any? ? "#{pluralize(openrouter_keys.size, "key")} · #{used.(openrouter_keys)}" : "Pay per token for almost any model" do %>
+        <% if openrouter_keys.any? %>
+          <% openrouter_keys.each do |key| %>
+            <li>
+              <%= button_to agent_provider_key_path(key), method: :delete, class: "flex w-full justify-between gap-3",
+                    form: { data: { turbo_confirm: "Delete #{key.name.presence || "this key"}? Tasks using it will stop working." } } do %>
+                <span class="truncate"><%= key.name.presence || "Key" %> <code class="text-xs text-base-content/50"><%= key.masked %></code></span>
+                <span class="text-error">Delete</span>
+              <% end %>
+            </li>
+          <% end %>
+          <li><button type="button" data-action="click->content-toggle#toggleEdit">Add another key</button></li>
+        <% else %>
+          <button type="button" class="btn btn-sm btn-outline" data-action="click->content-toggle#toggleEdit">Connect</button>
+        <% end %>
+      <% end %>
+
+      <div data-content-toggle-target="editorContainer" class="<%= "hidden" unless form_open %> mt-2 rounded-2xl border border-base-300 p-4">
+        <%= form_with model: @key, url: agent_provider_keys_path, class: "space-y-2" do |form| %>
+          <%= render "shared/error_messages", resource: @key %>
+          <div class="flex flex-col gap-2 sm:flex-row">
+            <%= form.password_field :api_key, placeholder: "sk-or-…", class: "input input-bordered input-sm flex-1 font-mono", autocomplete: "off", required: true %>
+            <%= form.text_field :name, placeholder: "Name (optional)", class: "input input-bordered input-sm sm:w-40" %>
+          </div>
+          <div class="flex items-center gap-2">
+            <%= form.button "Add key", class: "btn btn-primary btn-sm" %>
+            <button type="button" class="btn btn-ghost btn-sm" data-action="click->content-toggle#cancelEdit">Cancel</button>
+            <span class="ml-auto text-xs text-base-content/50">Set a monthly limit on the key in OpenRouter too.</span>
+          </div>
+        <% end %>
       </div>
-      <%= form.password_field :api_key, placeholder: "sk-or-…", class: "input input-bordered input-sm w-full font-mono", autocomplete: "off", required: true %>
-      <p class="text-xs text-base-content/50">Stored in Canine's database. Set a monthly limit on the key in OpenRouter too.</p>
-      <%= form.button "Add key", class: "btn btn-primary btn-sm" %>
-    <% end %>
+    </div>
   </div>
 <% end %>

@@ -28,7 +28,7 @@ module AgentLoop
     end
 
     def self.call(session)
-      key = session.agent_computer.account.agent_provider_keys.find_by(provider: "openrouter")
+      key = session.agent_computer.account.agent_provider_keys.for_model(session.model)
       return unless key
 
       loop do
@@ -56,14 +56,14 @@ module AgentLoop
     end
 
     def self.ask(session, key, activities)
-      reply = Llm::OpenRouter.new(key.api_key).chat(
+      reply = key.client.chat(
         model: session.model, response_format: { type: "json_object" },
         messages: [ { role: "system", content: PROMPT },
                     { role: "user", content: activities.map { |a| describe(a) }.join("\n") } ]
       )
       session.update!(cost_usd: session.cost_usd + reply.usage[:cost_usd])
       JSON.parse(reply.message["content"].to_s[/\{.*\}/m] || "{}")["groups"]
-    rescue Llm::OpenRouter::Error, JSON::ParserError => e
+    rescue Llm::Error, JSON::ParserError => e
       Rails.logger.info("Couldn't tidy session #{session.id}: #{e.message}") # each activity keeps its intent as its title
       nil
     end

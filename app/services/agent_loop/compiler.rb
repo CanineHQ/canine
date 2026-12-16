@@ -16,8 +16,8 @@ module AgentLoop
 
     Draft = Struct.new(:name, :schedule, :max_minutes, :max_cost_usd, keyword_init: true)
 
-    def self.compile(instruction, api_key:, model: AgentComputer::Task::DEFAULT_MODEL)
-      reply = Llm::OpenRouter.new(api_key).chat(
+    def self.compile(instruction, key:, model: AgentComputer::Task::DEFAULT_MODEL)
+      reply = key.client.chat(
         model:, response_format: { type: "json_object" },
         messages: [ { role: "system", content: PROMPT }, { role: "user", content: instruction } ]
       )
@@ -27,7 +27,7 @@ module AgentLoop
                 max_minutes: limits["minutes"].to_i.positive? ? limits["minutes"].to_i : nil,
                 max_cost_usd: limits["cost_usd"].to_f.positive? ? limits["cost_usd"].to_f : nil)
     rescue JSON::ParserError
-      raise Llm::OpenRouter::Error, "The model didn't return a task definition; try again or fill it in yourself"
+      raise Llm::Error, "The model didn't return a task definition; try again or fill it in yourself"
     end
   end
 end

@@ -79,7 +79,7 @@ module AgentBenchmark
       )
       json = JSON.parse(reply.message["content"].to_s[/\{.*\}/m] || "{}")
       [ json["correct"] == true, json["reason"].to_s ]
-    rescue Llm::OpenRouter::Error, JSON::ParserError => e
+    rescue Llm::Error, JSON::ParserError => e
       [ false, "judge failed: #{e.message}" ]
     end
 

@@ -18,7 +18,7 @@
       <%= form.text_field :schedule, class: "input input-bordered w-full font-mono" %>
     <% end %>
 
-    <%= render(FormFieldComponent.new(label: "Model", description: "Any OpenRouter model id that supports tools and images.")) do %>
+    <%= render(FormFieldComponent.new(label: "Model", description: "Any OpenRouter model id that supports tools and images, or chatgpt/<model> to use your ChatGPT sign-in.")) do %>
       <%= form.text_field :model, class: "input input-bordered w-full font-mono" %>
     <% end %>
 
