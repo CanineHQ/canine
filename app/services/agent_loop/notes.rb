@@ -22,7 +22,7 @@ module AgentLoop
     PROMPT
 
     # Fold older turns into the notes, if it's time. Returns whether it did.
-    def self.fold(session, api_key)
+    def self.fold(session, key)
       from = session.notes_through ? session.notes_through + 1 : first_turn(session)
       return false unless from
 
@@ -31,7 +31,7 @@ module AgentLoop
 
       keep_from = turns[-KEEP_TURNS]
       folded = session.messages.where(position: from...keep_from).to_a
-      reply = Llm::OpenRouter.new(api_key).chat(
+      reply = key.client.chat(
         model: session.model,
         messages: [ { role: "system", content: "#{PROMPT}\nThe agent's task:\n#{task(session)}" },
                     { role: "user", content: "Current notes:\n#{session.notes.presence || "(none yet)"}\n\nTurns being removed:\n#{transcript(folded)}" } ]
@@ -42,7 +42,7 @@ module AgentLoop
       session.update!(notes:, notes_through: keep_from - 1, input_tokens: session.input_tokens + reply.usage[:input_tokens],
                       output_tokens: session.output_tokens + reply.usage[:output_tokens], cost_usd: session.cost_usd + reply.usage[:cost_usd])
       true
-    rescue Llm::OpenRouter::Error => e
+    rescue Llm::Error => e
       Rails.logger.info("Couldn't fold session #{session.id}'s notes: #{e.message}") # it carries on with the whole conversation
       false
     end

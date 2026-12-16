@@ -52,6 +52,13 @@
       </div>
     </div>
 
+    <% if package&.failed? && package.error_message.present? %>
+      <div class="flex items-start gap-2 px-4 pb-4 pl-11 text-sm text-error">
+        <iconify-icon icon="lucide:alert-triangle" height="16" class="mt-0.5 shrink-0"></iconify-icon>
+        <p class="whitespace-pre-line"><%= package.error_message %></p>
+      </div>
+    <% end %>
+
     <% if definition['template'].present? && (package.blank? || package.new_record?) %>
       <div data-content-toggle-target="editorContainer" class="hidden px-4 pb-4 pl-11 space-y-2">
         <% if definition['help_text'].present? %>

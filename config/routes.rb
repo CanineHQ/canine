@@ -195,6 +195,9 @@ Rails.application.routes.draw do
       resources :agent_posts, path: "feed", controller: "posts", only: :index
     end
   end
+  namespace :agent_provider_keys do
+    resource :chatgpt_login, only: %i[create show]
+  end
   resources :agent_provider_keys, only: %i[index create destroy]
 
   resources :projects do

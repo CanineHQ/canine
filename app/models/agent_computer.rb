@@ -65,11 +65,13 @@ class AgentComputer < ApplicationRecord
   # are shown, recommended flags the ones we've seen work well. planning_model/browse_model/coding_model and
   # coding_agent are plain columns; null means inherit. The list is curated from our own benchmark runs.
   # price is OpenRouter's input / output cost per 1M tokens, shown in the picker. Update if OpenRouter's pricing moves.
+  # chatgpt/ models run on the account's ChatGPT sign-in (AgentProviderKey) and are paid by that plan, so have no price.
   Option = Data.define(:id, :name, :note, :recommended, :icon, :price)
   MODELS = [
     Option.new("openai/gpt-5.1", "GPT-5.1", "reliable for planning & browsing", true, "logos:openai-icon", "$1.25 / $10"),
     Option.new("deepseek/deepseek-v4.1-flash", "DeepSeek V4.1 Flash", "great for coding · very cheap", true, "logos:deepseek-icon", "$0.05 / $0.60"),
-    Option.new("openai/gpt-5-mini", "GPT-5 mini", "cheaper, weaker on heavy sites", false, "logos:openai-icon", "$0.25 / $2")
+    Option.new("openai/gpt-5-mini", "GPT-5 mini", "cheaper, weaker on heavy sites", false, "logos:openai-icon", "$0.25 / $2"),
+    Option.new("chatgpt/gpt-6.2-sol", "GPT-6.2 Sol (ChatGPT)", "on your ChatGPT plan · needs ChatGPT sign-in", false, "logos:openai-icon", nil)
   ].freeze
 
   CODING_AGENT_OPTIONS = [

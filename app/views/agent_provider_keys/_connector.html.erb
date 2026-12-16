@@ -1,0 +1,36 @@
+<%# One model provider on the Agent keys page, as a connector row: logo, name, a status pill and a subtitle. The block
+    is the right side: when connected, the menu items behind a "Connected ▾" button; when not, the Connect button. %>
+<% actions = capture { yield } %>
+<div class="flex items-center gap-4 rounded-2xl border border-base-300 px-5 py-4">
+  <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl <%= logo_class %>">
+    <iconify-icon icon="<%= logo %>" height="24"></iconify-icon>
+  </span>
+  <div class="min-w-0 flex-1">
+    <div class="flex items-center gap-2">
+      <span class="font-semibold"><%= name %></span>
+      <% if connected %>
+        <span class="inline-flex items-center gap-1.5 rounded-md bg-success/10 px-2 py-0.5 text-xs font-medium text-success">
+          <span class="h-1.5 w-1.5 rounded-full bg-success"></span>Connected
+        </span>
+      <% else %>
+        <span class="rounded-md bg-base-200 px-2 py-0.5 text-xs font-medium text-base-content/70">Not connected</span>
+      <% end %>
+    </div>
+    <p class="truncate text-sm text-base-content/50"><%= subtitle %></p>
+  </div>
+  <% if connected %>
+    <div class="dropdown dropdown-end shrink-0">
+      <div tabindex="0" role="button" class="join">
+        <span class="btn btn-sm btn-outline join-item pointer-events-none">Connected</span>
+        <span class="btn btn-sm btn-outline join-item px-2" aria-label="<%= name %> options">
+          <iconify-icon icon="lucide:chevron-down" height="14"></iconify-icon>
+        </span>
+      </div>
+      <ul tabindex="0" class="dropdown-content menu z-10 mt-1 w-72 rounded-box border border-base-300 bg-base-100 p-1 shadow">
+        <%= actions %>
+      </ul>
+    </div>
+  <% else %>
+    <div class="shrink-0"><%= actions %></div>
+  <% end %>
+</div>

@@ -10,7 +10,7 @@ module Llm
     URL = URI("https://openrouter.ai/api/v1/chat/completions")
     TIMEOUT = 180 # seconds; a turn with screenshots on a slow provider can take a while
 
-    class Error < StandardError; end
+    class Error < Llm::Error; end
     Reply = Struct.new(:message, :usage)
 
     def initialize(api_key)

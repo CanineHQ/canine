@@ -1,9 +1,11 @@
 <%# First-run intro, shown on the computers page when the account has none yet. Explains what an agent computer is and
-    points to creating the first one (or to the cluster prerequisite). The promo video is a scaffolded slot: drop a
+    walks through setting up: a cluster, then (optionally) agent keys, then the first computer. The promo video is a scaffolded slot: drop a
     Loom/YouTube embed URL or a self-hosted mp4 into `promo_url` below and it renders in place of the placeholder. %>
 <% promo_url = nil # TODO: set to a video URL (YouTube/Loom embed, or a self-hosted .mp4) to show the promo. %>
 <% eligible_cluster = current_account.clusters.running.with_agent_computer.exists? %>
 <% a_cluster = current_account.clusters.running.first || current_account.clusters.first %>
+<%# A KubeVirt install that failed (most often: no node has /dev/kvm), so the first step can say why %>
+<% failed_kubevirt = ClusterPackage.failed.where(name: "kubevirt", cluster: current_account.clusters).includes(:cluster).first %>
 
 <div class="mx-auto max-w-3xl py-8 text-center">
   <h2 class="text-2xl font-semibold">A computer your agents can use</h2>
@@ -47,26 +49,60 @@
     <% end %>
   </div>
 
-  <%# CTA — create the first computer, or guide to the cluster prerequisite. %>
-  <div class="mt-8">
+  <%# Setup, in order: a cluster with KubeVirt, then (optionally) a way to call models in Agent keys. Each step links to
+      where it's done and shows a check once it is; the computer can be created as soon as the cluster is ready. %>
+  <% has_key = current_account.agent_provider_keys.exists? %>
+  <% steps = [
+       { done: eligible_cluster, title: "Set up a cluster",
+         body: a_cluster ? "Agent computers run on your own Kubernetes cluster, with the KubeVirt package installed." : "Agent computers run on your own Kubernetes cluster. Add one first.",
+         error: (!eligible_cluster && failed_kubevirt) ? "KubeVirt couldn't be set up on #{failed_kubevirt.cluster.name}: #{failed_kubevirt.error_message.presence || "see the cluster's logs."}" : nil,
+         link: if failed_kubevirt && !eligible_cluster then ["Fix on #{failed_kubevirt.cluster.name}", edit_cluster_path(failed_kubevirt.cluster)]
+               elsif a_cluster then ["Install KubeVirt", edit_cluster_path(a_cluster)]
+               else ["Add a cluster", clusters_path]
+               end },
+       { done: has_key, optional: true, title: "Add agent keys",
+         body: "Sign in with ChatGPT, or add an OpenRouter key, so agents can run tasks. You can use the computer yourself without one.",
+         link: ["Agent keys", agent_provider_keys_path] }
+     ] %>
+  <% current = steps.index { |step| !step[:done] } %>
+  <div class="mx-auto mt-8 max-w-xl text-left">
+    <h3 class="mb-3 text-sm font-semibold">Get started</h3>
+    <ol class="space-y-2">
+      <% steps.each_with_index do |step, i| %>
+        <li class="card card-bordered bg-base-100 <%= "border-primary/60" if i == current %>">
+          <div class="card-body flex-row items-center gap-3 p-4">
+            <% if step[:done] %>
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
+                <iconify-icon icon="lucide:check" height="16"></iconify-icon>
+              </span>
+            <% else %>
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold <%= i == current ? "bg-primary text-primary-content" : "bg-base-200 text-base-content/60" %>"><%= i + 1 %></span>
+            <% end %>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-semibold <%= "text-base-content/50 line-through" if step[:done] %>"><%= step[:title] %><% if step[:optional] %> <span class="font-normal text-base-content/50">(optional)</span><% end %></div>
+              <p class="text-xs text-base-content/60"><%= step[:body] %></p>
+              <% if step[:error] %>
+                <p class="mt-1 flex items-start gap-1 text-xs text-error">
+                  <iconify-icon icon="lucide:alert-triangle" height="13" class="mt-px shrink-0"></iconify-icon>
+                  <span><%= step[:error] %></span>
+                </p>
+              <% end %>
+            </div>
+            <% if step[:link] && !step[:done] %>
+              <%= link_to step[:link][0], step[:link][1], class: "btn btn-sm shrink-0 #{i == current ? "btn-primary" : "btn-ghost"}" %>
+            <% end %>
+          </div>
+        </li>
+      <% end %>
+    </ol>
     <% if eligible_cluster %>
-      <%= link_to new_agent_computer_path, class: "btn btn-primary" do %>
-        <iconify-icon icon="lucide:plus" height="16"></iconify-icon>
-        Create your first computer
-      <% end %>
-      <p class="mt-2 text-xs text-base-content/50">Takes a few minutes to provision.</p>
-    <% elsif a_cluster %>
-      <%= link_to cluster_path(a_cluster), class: "btn btn-primary" do %>
-        <iconify-icon icon="lucide:boxes" height="16"></iconify-icon>
-        Install KubeVirt on a cluster
-      <% end %>
-      <p class="mt-2 text-xs text-base-content/50">Agent computers need the KubeVirt package on a running cluster.</p>
-    <% else %>
-      <%= link_to clusters_path, class: "btn btn-primary" do %>
-        <iconify-icon icon="lucide:boxes" height="16"></iconify-icon>
-        Set up a cluster first
-      <% end %>
-      <p class="mt-2 text-xs text-base-content/50">Agent computers run on your own Kubernetes cluster.</p>
+      <div class="mt-5 text-center">
+        <%= link_to new_agent_computer_path, class: "btn btn-primary" do %>
+          <iconify-icon icon="lucide:plus" height="16"></iconify-icon>
+          Create your first computer
+        <% end %>
+        <p class="mt-2 text-xs text-base-content/50">Takes a few minutes to provision.</p>
+      </div>
     <% end %>
   </div>
 </div>

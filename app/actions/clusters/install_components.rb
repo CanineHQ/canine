@@ -18,10 +18,10 @@ class Clusters::InstallComponents
       begin
         installer = package.installer
         installer.install!(kubectl)
-        package.update!(status: :installed, installed_at: Time.current)
+        package.installed!
         cluster.success("#{definition['display_name']} installed successfully")
       rescue StandardError => e
-        package.failed!
+        package.failed_with!(e)
         cluster.error("#{definition['display_name']} failed to install: #{e.message}")
         context.fail!(e.message)
       end

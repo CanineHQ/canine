@@ -7,7 +7,7 @@
   </div>
 
   <% if @tasks.empty? %>
-    <% has_key = openrouter_key? %>
+    <% has_key = model_key? %>
     <div class="mx-auto max-w-xl py-8">
       <div class="card card-bordered bg-base-100">
         <div class="card-body items-center gap-2 p-6 text-center">
@@ -22,7 +22,7 @@
 
           <% unless has_key %>
             <div class="mt-2 w-full rounded-lg bg-warning/10 p-3 text-left text-xs text-base-content/70">
-              First, add your <%= link_to "OpenRouter key", agent_provider_keys_path, class: "link link-primary font-medium" %>
+              First, <%= link_to "add an OpenRouter key or sign in with ChatGPT", agent_provider_keys_path, class: "link link-primary font-medium" %>
               in Agent settings — tasks need it to run models.
             </div>
           <% end %>

@@ -1,0 +1,28 @@
+<%= content_for :title, "Sign in with ChatGPT" %>
+<%= settings_layout do %>
+  <h2 class="text-2xl font-bold">Sign in with ChatGPT</h2>
+  <p class="text-sm text-base-content/60 mt-1">Your agents' model calls will use your ChatGPT plan.</p>
+  <hr class="mt-3 mb-4 border-t border-base-300" />
+
+  <div class="max-w-md space-y-4" data-controller="chatgpt-login"
+       data-chatgpt-login-url-value="<%= agent_provider_keys_chatgpt_login_path(format: :json) %>"
+       data-chatgpt-login-interval-value="<%= @login[:interval].to_i * 1000 %>">
+    <ol class="list-decimal list-inside space-y-3 text-sm">
+      <li>
+        Open <%= link_to "auth.openai.com/codex/device", Llm::ChatgptLogin::VERIFICATION_URL, target: "_blank", rel: "noopener", class: "link link-primary font-medium" %>
+        and sign in to ChatGPT.
+      </li>
+      <li>
+        Enter this code:
+        <div class="mt-2 flex items-center gap-2">
+          <code class="rounded-lg bg-base-200 px-4 py-2 text-2xl font-bold tracking-widest"><%= @login[:user_code] %></code>
+        </div>
+      </li>
+    </ol>
+    <p class="flex items-center gap-2 text-sm text-base-content/60">
+      <span class="loading loading-spinner loading-xs"></span>
+      Waiting for you to finish at OpenAI. This page updates by itself. The code expires in 15 minutes.
+    </p>
+    <%= link_to "Cancel", agent_provider_keys_path, class: "btn btn-ghost btn-sm" %>
+  </div>
+<% end %>

@@ -13,7 +13,7 @@ module AgentLoop
     end
 
     def self.summarize(session)
-      key = session.agent_computer.account.agent_provider_keys.find_by(provider: "openrouter")
+      key = session.agent_computer.account.agent_provider_keys.for_model(session.model)
       return unless key
 
       reason = session.error.presence || "the session was #{session.status}."
@@ -21,14 +21,14 @@ module AgentLoop
       # Cheap models sometimes reply with nothing (often why the session stopped): ask twice
       summary = 2.times.lazy.map { ask(session, key, messages) }.find(&:present?)
       summary && "#{summary}\n\n_(Written after the session stopped: #{reason})_"
-    rescue Llm::OpenRouter::Error, JSON::ParserError => e
+    rescue Llm::Error, JSON::ParserError => e
       Rails.logger.info("Couldn't write a wrap-up for session #{session.id}: #{e.message}")
       nil
     end
 
     def self.ask(session, key, messages)
       finish = Tools.definitions.select { |t| t.dig(:function, :name) == "finish" }
-      reply = Llm::OpenRouter.new(key.api_key).chat(model: session.model, messages:, tools: finish, max_tokens: 2_000)
+      reply = key.client.chat(model: session.model, messages:, tools: finish, max_tokens: 2_000)
       session.update!(cost_usd: session.cost_usd + reply.usage[:cost_usd])
       call = Array(reply.message["tool_calls"]).find { |c| c.dig("function", "name") == "finish" }
       (call ? JSON.parse(call.dig("function", "arguments").to_s)["summary"] : reply.message["content"]).to_s.strip

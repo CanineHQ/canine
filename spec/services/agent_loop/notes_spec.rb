@@ -16,8 +16,8 @@ RSpec.describe AgentLoop::Notes do
     allow(Llm::OpenRouter).to receive(:new).and_return(client)
     allow(client).to receive(:chat).and_return(Llm::OpenRouter::Reply.new({ "content" => "Done: checked Slack" }, { input_tokens: 10, output_tokens: 5, cost_usd: 0.001 }))
 
-    expect(described_class.fold(session, "sk-or-test")).to be true
-    expect(described_class.fold(session, "sk-or-test")).to be false # nothing more to fold yet
+    expect(described_class.fold(session, AgentProviderKey.new(provider: "openrouter", api_key: "sk-or-test"))).to be true
+    expect(described_class.fold(session, AgentProviderKey.new(provider: "openrouter", api_key: "sk-or-test"))).to be false # nothing more to fold yet
 
     sent = AgentLoop::Context.messages(session)
     expect(sent.first(3).map { |m| m[:content] }).to match([ "You are an agent", "Start now", include("Done: checked Slack") ])

@@ -1,4 +1,5 @@
-# API keys for the models agents use (OpenRouter), per account. Shown masked, never in full.
+# How agents call models, per account: OpenRouter keys (shown masked, never in full) and the ChatGPT sign-in
+# (AgentProviderKeys::ChatgptLoginsController).
 class AgentProviderKeysController < AgentComputers::BaseController
   skip_before_action :set_agent_computer # the account's keys, not one computer's
 
@@ -8,7 +9,7 @@ class AgentProviderKeysController < AgentComputers::BaseController
   end
 
   def create
-    @key = current_account.agent_provider_keys.new(params.require(:agent_provider_key).permit(:provider, :name, :api_key))
+    @key = current_account.agent_provider_keys.new(params.require(:agent_provider_key).permit(:name, :api_key).merge(provider: "openrouter"))
     if @key.save
       redirect_to agent_provider_keys_path, notice: "Key added."
     else
