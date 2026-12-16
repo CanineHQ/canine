@@ -60,6 +60,17 @@ class ClusterPackage < ApplicationRecord
     class_name.constantize.new(self)
   end
 
+  # Why the last install failed, shown with the package; cleared when it installs
+  def error_message = config.to_h["error"]
+
+  def failed_with!(error)
+    update!(status: :failed, config: config.to_h.merge("error" => error.message))
+  end
+
+  def installed!
+    update!(status: :installed, installed_at: Time.current, config: config.to_h.except("error"))
+  end
+
   def configurable?
     definition&.dig("template").present?
   end

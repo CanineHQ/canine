@@ -20,10 +20,10 @@ module Clusters
       cluster.info("Installing #{definition['display_name']}...", color: :yellow)
 
       cluster_package.installer.install!(kubectl)
-      cluster_package.update!(status: :installed, installed_at: Time.current)
+      cluster_package.installed!
       cluster.success("#{definition['display_name']} installed successfully")
     rescue StandardError => e
-      cluster_package.failed!
+      cluster_package.failed_with!(e)
       cluster.error("#{definition['display_name']} failed to install: #{e.message}")
     end
   end
