@@ -18,6 +18,26 @@
       </div>
     </div>
     <div class="mb-6">
+      <p class="text-sm text-base-content"><strong>Antigravity</strong></p>
+      <p class="mb-2 text-sm text-base-content/70">Run this in your terminal, or add the server URL in <strong>MCP Servers</strong> (<code>~/.gemini/config/mcp_config.json</code>):</p>
+      <div class="flex items-center gap-2">
+        <input type="text" readonly value="agy mcp add --type http canine <%= request.base_url %>/mcp" class="input input-bordered input-sm flex-1 font-mono text-xs">
+        <button type="button" class="btn btn-sm btn-square btn-ghost" onclick="navigator.clipboard.writeText(this.dataset.clipboardText)" data-clipboard-text="agy mcp add --type http canine <%= request.base_url %>/mcp">
+          <iconify-icon icon="lucide:copy" height="16"></iconify-icon>
+        </button>
+      </div>
+    </div>
+    <div class="mb-6">
+      <p class="text-sm text-base-content"><strong>Codex</strong></p>
+      <p class="mb-2 text-sm text-base-content/70">Run this in your terminal, then sign in with <code>codex mcp login canine</code>:</p>
+      <div class="flex items-center gap-2">
+        <input type="text" readonly value="codex mcp add canine --url <%= request.base_url %>/mcp" class="input input-bordered input-sm flex-1 font-mono text-xs">
+        <button type="button" class="btn btn-sm btn-square btn-ghost" onclick="navigator.clipboard.writeText(this.dataset.clipboardText)" data-clipboard-text="codex mcp add canine --url <%= request.base_url %>/mcp">
+          <iconify-icon icon="lucide:copy" height="16"></iconify-icon>
+        </button>
+      </div>
+    </div>
+    <div class="mb-6">
       <p class="text-sm text-base-content"><strong>Cursor</strong></p>
       <p class="mb-2 text-sm text-base-content/70">Go to <strong>Settings → MCP</strong> and add a new server with this URL:</p>
       <div class="flex items-center gap-2">
