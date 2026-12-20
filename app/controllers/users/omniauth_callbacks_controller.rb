@@ -30,7 +30,7 @@ module Users
         redirect_to new_two_factor_verification_path
       else
         sign_in_and_redirect user, event: :authentication
-        session[:account_id] = user.accounts.first&.id
+        session[:account_id] = user.preferred_account&.id
         set_flash_message :notice, :success, kind: "Google"
       end
     end
@@ -51,7 +51,7 @@ module Users
         redirect_to edit_user_registration_path
       else
         sign_in_and_redirect user, event: :authentication
-        session[:account_id] = user.accounts.first.id
+        session[:account_id] = user.preferred_account&.id
         set_flash_message :notice, :success, kind: kind
       end
     end

@@ -102,6 +102,7 @@ Rails.application.routes.draw do
     end
     member do
       put :switch
+      patch :set_default
     end
   end
 

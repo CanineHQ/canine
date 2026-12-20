@@ -3,6 +3,7 @@ class ApplicationController < ActionController::Base
   impersonates :user
   include Pundit::Authorization
   include Pagy::Backend
+  include CrossAccountResourceFallback
 
   protect_from_forgery with: :exception
 
@@ -20,7 +21,7 @@ class ApplicationController < ActionController::Base
   protected
     def current_account
       return nil unless user_signed_in?
-      @current_account ||= current_user.accounts.find_by(id: session[:account_id]) || current_user.accounts.first
+      @current_account ||= current_user.accounts.find_by(id: session[:account_id]) || current_user.preferred_account
 
       @current_account
     end
@@ -43,7 +44,7 @@ class ApplicationController < ActionController::Base
 
     def configure_permitted_parameters
       devise_parameter_sanitizer.permit(:sign_up, keys: [ :name ])
-      devise_parameter_sanitizer.permit(:account_update, keys: [ :name, :avatar ])
+      devise_parameter_sanitizer.permit(:account_update, keys: [ :name, :avatar, :default_account_id ])
     end
 
   private

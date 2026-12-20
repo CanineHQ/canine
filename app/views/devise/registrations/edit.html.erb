@@ -16,6 +16,14 @@
         </div>
 
         <div class="mb-3">
+          <%= f.label :default_account_id, "Default organization", class: "block text-sm font-medium mb-1" %>
+          <%= f.collection_select :default_account_id, current_user.accounts.order(:name), :id, :name,
+                { include_blank: "First available organization" },
+                class: "select select-bordered w-full focus:outline-offset-0" %>
+          <p class="mt-1 text-xs text-base-content/60">Automatically selected when you sign in.</p>
+        </div>
+
+        <div class="mb-3">
           <div>Avatar</div>
           <%= f.file_field :avatar, accept:'image/*', class: "file-input max-w-64 bg-base-200 sm:max-w-xs" %>
         </div>

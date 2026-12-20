@@ -4,7 +4,13 @@ class AccountsController < ApplicationController
   def switch
     @account = current_user.accounts.friendly.find(params[:id])
     session[:account_id] = @account.id
-    redirect_to root_path
+    redirect_to safe_return_to(params[:return_to]) || root_path
+  end
+
+  def set_default
+    @account = current_user.accounts.friendly.find(params[:id])
+    current_user.update!(default_account: @account)
+    redirect_back fallback_location: root_path, notice: "#{@account.name} set as your default organization."
   end
 
   def edit
@@ -37,5 +43,18 @@ class AccountsController < ApplicationController
 
   def authorize_account
     authorize current_account, :update?
+  end
+
+  def safe_return_to(path)
+    return nil unless path.is_a?(String) && path.start_with?("/")
+    return nil if path.start_with?("//", "/\\")
+
+    uri = URI.parse(path)
+    return nil unless uri.scheme.nil? && uri.host.nil? && uri.path.start_with?("/")
+    return nil if uri.path.start_with?("//")
+
+    path
+  rescue URI::InvalidURIError
+    nil
   end
 end

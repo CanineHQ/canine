@@ -31,16 +31,30 @@
         <ul class="flex-1 overflow-y-auto px-3">
           <% ([current_account] + other_accounts.to_a).each do |account| %>
             <% current = account == current_account %>
-            <li data-account-switcher-target="item" data-name="<%= account.name %>">
+            <% is_default = account.id == current_user.default_account_id %>
+            <li data-account-switcher-target="item" data-name="<%= account.name %>" class="flex items-center gap-1 rounded-lg hover:bg-base-content/10">
               <%= link_to (current ? root_path : switch_account_path(account)),
                     data: (current ? {} : { turbo_method: :put }),
-                    class: "flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-base-content/10" do %>
+                    class: "flex min-w-0 flex-1 items-center gap-3 px-3 py-2" do %>
                 <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-base-content/10 text-sm font-semibold text-base-content/80">
                   <%= account.name.strip.first&.upcase %>
                 </span>
                 <span class="min-w-0 flex-1 truncate text-base" title="<%= account.name %>"><%= account.name %></span>
+                <% if is_default %>
+                  <span class="badge badge-ghost badge-sm shrink-0">Default</span>
+                <% end %>
                 <% if current %>
                   <iconify-icon icon="lucide:check" class="shrink-0 text-base-content/70" height="18"></iconify-icon>
+                <% end %>
+              <% end %>
+              <% unless is_default %>
+                <%= button_to set_default_account_path(account),
+                      method: :patch,
+                      title: "Set as default organization",
+                      aria: { label: "Set #{account.name} as default organization" },
+                      form: { class: "shrink-0 pr-2" },
+                      class: "btn btn-ghost btn-xs btn-square text-base-content/50 hover:text-base-content" do %>
+                  <iconify-icon icon="lucide:star" height="14"></iconify-icon>
                 <% end %>
               <% end %>
             </li>

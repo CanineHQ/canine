@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_10_22_000000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_19_104000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "plpgsql"
 
@@ -991,6 +991,8 @@ ActiveRecord::Schema[7.2].define(version: 2026_10_22_000000) do
     t.datetime "last_sign_in_at"
     t.string "current_sign_in_ip"
     t.string "last_sign_in_ip"
+    t.bigint "default_account_id"
+    t.index ["default_account_id"], name: "index_users_on_default_account_id"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["invitation_token"], name: "index_users_on_invitation_token", unique: true
     t.index ["invited_by_id"], name: "index_users_on_invited_by_id"
@@ -1082,5 +1084,6 @@ ActiveRecord::Schema[7.2].define(version: 2026_10_22_000000) do
   add_foreign_key "team_memberships", "users"
   add_foreign_key "team_resources", "teams"
   add_foreign_key "teams", "accounts"
+  add_foreign_key "users", "accounts", column: "default_account_id", on_delete: :nullify
   add_foreign_key "volumes", "projects"
 end
