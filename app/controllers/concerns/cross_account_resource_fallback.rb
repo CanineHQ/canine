@@ -15,7 +15,6 @@ module CrossAccountResourceFallback
 
   def prompt_switch_for_project(id)
     return false unless promptable_cross_account_request?
-    return false unless id.to_s.match?(/\A\d+\z/)
 
     project = current_user.projects.includes(cluster: :account).find_by(id: id)
     account_user = other_account_user_for(project&.account)
@@ -29,7 +28,6 @@ module CrossAccountResourceFallback
 
   def prompt_switch_for_cluster(id)
     return false unless promptable_cross_account_request?
-    return false unless id.to_s.match?(/\A\d+\z/)
 
     cluster = current_user.clusters.includes(:account).find_by(id: id)
     account_user = other_account_user_for(cluster&.account)
@@ -43,7 +41,6 @@ module CrossAccountResourceFallback
 
   def prompt_switch_for_add_on(id)
     return false unless promptable_cross_account_request?
-    return false unless id.to_s.match?(/\A\d+\z/)
 
     add_on = current_user.add_ons.includes(cluster: :account).find_by(id: id)
     account_user = other_account_user_for(add_on&.account)
@@ -57,7 +54,6 @@ module CrossAccountResourceFallback
 
   def prompt_switch_for_agent_computer(id)
     return false unless promptable_cross_account_request?
-    return false unless id.to_s.match?(/\A\d+\z/)
 
     agent_computer = current_user.agent_computers.includes(account_user: :account).find_by(id: id)
     target_account = agent_computer&.account
@@ -69,7 +65,6 @@ module CrossAccountResourceFallback
 
   def prompt_switch_for_team(id)
     return false unless promptable_cross_account_request?
-    return false if id.blank?
 
     team = current_user.account_teams.includes(:account).friendly.find(id)
     account_user = other_account_user_for(team.account)
