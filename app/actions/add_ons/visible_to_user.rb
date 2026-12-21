@@ -14,13 +14,13 @@ module AddOns
 
       # Admins can see all add_ons in the account
       if account_user.admin_or_owner?
-        context.add_ons = AddOn.joins(:cluster).where(clusters: { account_id: account.id })
+        context.add_ons = account.add_ons
         next context
       end
 
       # If account has no teams, user can see all add_ons
       if account.teams.empty?
-        context.add_ons = AddOn.joins(:cluster).where(clusters: { account_id: account.id })
+        context.add_ons = account.add_ons
         next context
       end
 
@@ -46,8 +46,8 @@ module AddOns
         resourceable_type: 'Cluster'
       ).pluck(:resourceable_id)
 
-      context.add_ons = AddOn.where(id: direct_add_on_ids)
-                              .or(AddOn.where(cluster_id: cluster_ids_via_teams))
+      context.add_ons = account.add_ons.where(id: direct_add_on_ids)
+                              .or(account.add_ons.where(cluster_id: cluster_ids_via_teams))
                               .distinct
     end
   end

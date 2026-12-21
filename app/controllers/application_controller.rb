@@ -29,7 +29,7 @@ class ApplicationController < ActionController::Base
 
     def current_account_user
       return nil unless user_signed_in? && current_account
-      @current_account_user ||= AccountUser.find_by(user: current_user, account: current_account)
+      @current_account_user ||= current_user.account_users.find_by(account: current_account)
     end
     helper_method :current_account_user
 

@@ -74,6 +74,7 @@ class User < ApplicationRecord
   has_many :account_teams, through: :accounts, source: :teams
   has_many :services, through: :accounts
   has_many :api_tokens, dependent: :destroy
+  has_many :shell_tokens, dependent: :destroy
   has_many :favorites, dependent: :destroy
   has_one :email_preference, dependent: :destroy
 

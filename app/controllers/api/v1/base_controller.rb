@@ -76,7 +76,7 @@ module Api
 
       def current_account_user
         return nil unless current_user && current_account
-        @current_account_user ||= AccountUser.find_by(user: current_user, account: current_account)
+        @current_account_user ||= current_user.account_users.find_by(account: current_account)
       end
 
       def pundit_user
