@@ -3,7 +3,7 @@ class ShellSessionsController < ApplicationController
   UPLOAD_DIR = "/tmp/uploads"
 
   def destroy
-    session = ShellToken.where(user: current_user).connected.find(params[:id])
+    session = current_user.shell_tokens.connected.find(params[:id])
     session.destroy
 
     respond_to do |format|
@@ -18,7 +18,7 @@ class ShellSessionsController < ApplicationController
   end
 
   def upload
-    shell_token = ShellToken.where(user: current_user).connected.find(params[:id])
+    shell_token = current_user.shell_tokens.connected.find(params[:id])
     file = params[:file]
 
     if file.blank?

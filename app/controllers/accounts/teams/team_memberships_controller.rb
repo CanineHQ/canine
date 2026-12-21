@@ -2,7 +2,7 @@ class Accounts::Teams::TeamMembershipsController < ApplicationController
   before_action :set_team
 
   def create
-    user = User.find(team_membership_params[:user_id])
+    user = current_account.users.find(team_membership_params[:user_id])
     @team_membership = @team.team_memberships.new(user: user)
 
     if @team_membership.save

@@ -25,6 +25,8 @@ class AccountUser < ApplicationRecord
 
   has_many :agent_computers, dependent: :destroy
 
+  after_destroy :clear_user_default_account
+
   enum :role, { owner: 0, admin: 1, member: 2 }
 
   def admin_or_owner?
@@ -33,5 +35,14 @@ class AccountUser < ApplicationRecord
 
   def destroyable?
     !owner?
+  end
+
+  private
+
+  def clear_user_default_account
+    return if destroyed_by_association
+    return unless user.default_account_id == account_id
+
+    user.update_column(:default_account_id, nil)
   end
 end

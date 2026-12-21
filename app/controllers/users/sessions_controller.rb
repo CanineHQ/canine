@@ -17,7 +17,9 @@ class Users::SessionsController < Devise::SessionsController
       session[:otp_remember_me] = sign_in_params[:remember_me]
       redirect_to new_two_factor_verification_path
     else
-      super
+      super do |signed_in_user|
+        session[:account_id] = signed_in_user.preferred_account&.id
+      end
     end
   end
 

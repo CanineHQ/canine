@@ -9,6 +9,11 @@ module AgentComputers::FeatureGate
   private
 
   def require_agent_computers_feature
-    raise ActionController::RoutingError, "Not Found" unless AgentComputer.enabled_for?(current_account)
+    return if AgentComputer.enabled_for?(current_account)
+
+    agent_computer_id = params[:agent_computer_id] || params[:id]
+    return if agent_computer_id.present? && prompt_switch_for_agent_computer(agent_computer_id)
+
+    raise ActionController::RoutingError, "Not Found"
   end
 end

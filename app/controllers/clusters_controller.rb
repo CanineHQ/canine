@@ -141,7 +141,8 @@ class ClustersController < ApplicationController
   end
 
   def transfer_ownership
-    @cluster.update(account_id: params[:cluster][:account_id])
+    target_account = current_user.accounts.find(params[:cluster][:account_id])
+    @cluster.update(account: target_account)
     redirect_to cluster_url(@cluster), notice: "Cluster ownership transferred successfully"
   end
 
@@ -151,6 +152,8 @@ class ClustersController < ApplicationController
     clusters = Clusters::VisibleToUser.execute(account_user: current_account_user).clusters
     @cluster = clusters.find(params[:id])
   rescue ActiveRecord::RecordNotFound
+    return if prompt_switch_for_cluster(params[:id])
+
     redirect_to clusters_path
   end
 end

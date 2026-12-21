@@ -31,8 +31,8 @@ module Api
       private
 
       def accessible_builds
-        project_ids = ::Projects::VisibleToUser.execute(account_user: current_account_user).projects.pluck(:id)
-        Build.where(project_id: project_ids)
+        visible_projects = ::Projects::VisibleToUser.execute(account_user: current_account_user).projects
+        current_account.builds.where(project_id: visible_projects.select(:id))
       end
 
       def set_build

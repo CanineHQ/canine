@@ -31,15 +31,21 @@
 #  sign_in_count              :integer          default(0), not null
 #  created_at                 :datetime         not null
 #  updated_at                 :datetime         not null
+#  default_account_id         :bigint
 #  invited_by_id              :bigint
 #
 # Indexes
 #
+#  index_users_on_default_account_id    (default_account_id)
 #  index_users_on_email                 (email) UNIQUE
 #  index_users_on_invitation_token      (invitation_token) UNIQUE
 #  index_users_on_invited_by            (invited_by_type,invited_by_id)
 #  index_users_on_invited_by_id         (invited_by_id)
 #  index_users_on_reset_password_token  (reset_password_token) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (default_account_id => accounts.id) ON DELETE => nullify
 #
 FactoryBot.define do
   factory :user do

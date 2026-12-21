@@ -47,6 +47,10 @@ class Accounts::TeamsController < ApplicationController
 
   def set_team
     @team = current_account.teams.friendly.find(params[:id])
+  rescue ActiveRecord::RecordNotFound
+    return if prompt_switch_for_team(params[:id])
+
+    raise
   end
 
   def authorize_account

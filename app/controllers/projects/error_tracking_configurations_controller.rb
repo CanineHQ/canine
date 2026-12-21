@@ -10,7 +10,10 @@ class Projects::ErrorTrackingConfigurationsController < Projects::BaseController
   end
 
   def regenerate_key
-    ErrorTrackingConfiguration.find_by!(project: @project).regenerate_public_key!
+    config = @project.error_tracking_configuration
+    raise ActiveRecord::RecordNotFound unless config
+
+    config.regenerate_public_key!
     redirect_to edit_project_path(@project, anchor: "error-tracking"), notice: "DSN regenerated. Update your SDK configuration with the new DSN."
   end
 end

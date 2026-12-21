@@ -15,5 +15,9 @@ class AddOns::BaseController < ApplicationController
   def set_add_on
     @add_on = current_account.add_ons.find(params[:add_on_id])
     set_service
+  rescue ActiveRecord::RecordNotFound
+    return if prompt_switch_for_add_on(params[:add_on_id])
+
+    raise
   end
 end

@@ -15,6 +15,7 @@ class TwoFactorVerificationsController < ApplicationController
       remember_me = session.delete(:otp_remember_me)
       user.remember_me = remember_me == "1"
       sign_in(user)
+      session[:account_id] = user.preferred_account&.id
       redirect_to after_sign_in_path_for(user)
     else
       flash.now[:alert] = "Invalid code. Please try again."

@@ -31,15 +31,21 @@
 #  sign_in_count              :integer          default(0), not null
 #  created_at                 :datetime         not null
 #  updated_at                 :datetime         not null
+#  default_account_id         :bigint
 #  invited_by_id              :bigint
 #
 # Indexes
 #
+#  index_users_on_default_account_id    (default_account_id)
 #  index_users_on_email                 (email) UNIQUE
 #  index_users_on_invitation_token      (invitation_token) UNIQUE
 #  index_users_on_invited_by            (invited_by_type,invited_by_id)
 #  index_users_on_invited_by_id         (invited_by_id)
 #  index_users_on_reset_password_token  (reset_password_token) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (default_account_id => accounts.id) ON DELETE => nullify
 #
 class User < ApplicationRecord
   # Include default devise modules. Others available are:
@@ -52,6 +58,7 @@ class User < ApplicationRecord
 
   before_save :downcase_email
 
+  belongs_to :default_account, class_name: "Account", optional: true
   has_many :account_users, dependent: :destroy
   has_many :accounts, through: :account_users, dependent: :destroy
   has_many :owned_accounts, class_name: "Account", foreign_key: "owner_id", dependent: :destroy
@@ -63,10 +70,19 @@ class User < ApplicationRecord
   has_many :build_clouds, through: :clusters
   has_many :projects, through: :accounts
   has_many :add_ons, through: :accounts
+  has_many :agent_computers, through: :accounts
+  has_many :account_teams, through: :accounts, source: :teams
   has_many :services, through: :accounts
   has_many :api_tokens, dependent: :destroy
+  has_many :shell_tokens, dependent: :destroy
   has_many :favorites, dependent: :destroy
   has_one :email_preference, dependent: :destroy
+
+  validate :default_account_must_be_accessible, if: -> { default_account_id.present? && default_account_id_changed? }
+
+  def preferred_account
+    accounts.find_by(id: default_account_id) || accounts.order(:id).first
+  end
 
   def email_enabled?(type)
     email_preference&.public_send(:"#{type}?") != false
@@ -160,5 +176,11 @@ class User < ApplicationRecord
 
   def downcase_email
     self.email = email.downcase
+  end
+
+  def default_account_must_be_accessible
+    return if account_users.exists?(account_id: default_account_id)
+
+    errors.add(:default_account, "must be an organization you belong to")
   end
 end

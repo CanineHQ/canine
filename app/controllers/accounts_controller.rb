@@ -4,7 +4,13 @@ class AccountsController < ApplicationController
   def switch
     @account = current_user.accounts.friendly.find(params[:id])
     session[:account_id] = @account.id
-    redirect_to root_path
+    redirect_to url_from(params[:return_to]) || root_path
+  end
+
+  def set_default
+    @account = current_user.accounts.friendly.find(params[:id])
+    current_user.update!(default_account: @account)
+    redirect_back fallback_location: root_path, notice: "#{@account.name} set as your default organization."
   end
 
   def edit
