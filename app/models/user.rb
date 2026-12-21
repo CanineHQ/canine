@@ -70,6 +70,8 @@ class User < ApplicationRecord
   has_many :build_clouds, through: :clusters
   has_many :projects, through: :accounts
   has_many :add_ons, through: :accounts
+  has_many :agent_computers, through: :accounts
+  has_many :account_teams, through: :accounts, source: :teams
   has_many :services, through: :accounts
   has_many :api_tokens, dependent: :destroy
   has_many :favorites, dependent: :destroy

@@ -17,7 +17,7 @@ module CrossAccountResourceFallback
     return false unless promptable_cross_account_request?
     return false unless id.to_s.match?(/\A\d+\z/)
 
-    project = Project.includes(cluster: :account).find_by(id: id)
+    project = current_user.projects.includes(cluster: :account).find_by(id: id)
     account_user = other_account_user_for(project&.account)
     return false unless account_user
 
@@ -31,7 +31,7 @@ module CrossAccountResourceFallback
     return false unless promptable_cross_account_request?
     return false unless id.to_s.match?(/\A\d+\z/)
 
-    cluster = Cluster.includes(:account).find_by(id: id)
+    cluster = current_user.clusters.includes(:account).find_by(id: id)
     account_user = other_account_user_for(cluster&.account)
     return false unless account_user
 
@@ -45,7 +45,7 @@ module CrossAccountResourceFallback
     return false unless promptable_cross_account_request?
     return false unless id.to_s.match?(/\A\d+\z/)
 
-    add_on = AddOn.includes(cluster: :account).find_by(id: id)
+    add_on = current_user.add_ons.includes(cluster: :account).find_by(id: id)
     account_user = other_account_user_for(add_on&.account)
     return false unless account_user
 
@@ -59,7 +59,7 @@ module CrossAccountResourceFallback
     return false unless promptable_cross_account_request?
     return false unless id.to_s.match?(/\A\d+\z/)
 
-    agent_computer = AgentComputer.includes(account_user: :account).find_by(id: id)
+    agent_computer = current_user.agent_computers.includes(account_user: :account).find_by(id: id)
     target_account = agent_computer&.account
     return false unless AgentComputer.enabled_for?(target_account)
     return false unless other_account_user_for(target_account)
@@ -71,7 +71,7 @@ module CrossAccountResourceFallback
     return false unless promptable_cross_account_request?
     return false if id.blank?
 
-    team = Team.includes(:account).friendly.find(id)
+    team = current_user.account_teams.includes(:account).friendly.find(id)
     account_user = other_account_user_for(team.account)
     return false unless account_user
 

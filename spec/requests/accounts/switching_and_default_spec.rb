@@ -31,6 +31,11 @@ RSpec.describe "Default organization and cross-org permalink switching", type: :
   describe "cross-org permalink prompt-to-switch" do
     let!(:cluster_b) { create(:cluster, account: org_b, name: "beta-cluster") }
     let!(:project_b) { create(:project, cluster: cluster_b, account: org_b, name: "beta-app") }
+    let!(:add_on_b) { create(:add_on, cluster: cluster_b, name: "beta-redis") }
+    let!(:team_b) { create(:team, account: org_b, name: "beta-team") }
+    let!(:computer_b) do
+      AgentComputer.create!(name: "beta-desk", cluster: cluster_b, account_user: org_b.account_users.find_by!(user: user))
+    end
     let!(:other_org) { create(:account, name: "Secret Org") }
     let!(:other_cluster) { create(:cluster, account: other_org, name: "secret-cluster") }
     let!(:other_project) { create(:project, cluster: other_cluster, account: other_org, name: "secret-app") }
@@ -59,6 +64,25 @@ RSpec.describe "Default organization and cross-org permalink switching", type: :
       get cluster_path(cluster_b)
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("beta-cluster")
+      expect(response.body).to include("Beta Org")
+
+      # Add-on permalink
+      get add_on_path(add_on_b)
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("beta-redis")
+      expect(response.body).to include("Beta Org")
+
+      # Team permalink
+      get team_path(team_b)
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("beta-team")
+      expect(response.body).to include("Beta Org")
+
+      # Agent computer permalink (even when feature flag is off on org_a)
+      Flipper.enable(:agent_computers, org_b)
+      get edit_agent_computer_path(computer_b)
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("beta-desk")
       expect(response.body).to include("Beta Org")
 
       # Confirming switch updates session and redirects back to the permalink
