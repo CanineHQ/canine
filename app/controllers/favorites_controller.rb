@@ -38,11 +38,15 @@ class FavoritesController < ApplicationController
   private
 
   def find_favoriteable
-    unless %w[Project Cluster AddOn].include?(params[:favoriteable_type])
+    case params[:favoriteable_type]
+    when "Project"
+      Projects::VisibleToUser.execute(account_user: current_account_user).projects.find(params[:favoriteable_id])
+    when "Cluster"
+      Clusters::VisibleToUser.execute(account_user: current_account_user).clusters.find(params[:favoriteable_id])
+    when "AddOn"
+      AddOns::VisibleToUser.execute(account_user: current_account_user).add_ons.find(params[:favoriteable_id])
+    else
       raise ActionController::BadRequest, "Invalid favoriteable type"
     end
-
-    klass = params[:favoriteable_type].constantize
-    klass.find(params[:favoriteable_id])
   end
 end

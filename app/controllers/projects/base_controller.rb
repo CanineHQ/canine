@@ -10,5 +10,9 @@ class Projects::BaseController < ApplicationController
   private
   def set_project
     @project = current_account.projects.find(params[:project_id])
+  rescue ActiveRecord::RecordNotFound
+    return if prompt_switch_for_project(params[:project_id])
+
+    raise
   end
 end

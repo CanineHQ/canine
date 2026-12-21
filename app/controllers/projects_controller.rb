@@ -101,6 +101,8 @@ class ProjectsController < ApplicationController
     projects = Projects::VisibleToUser.execute(account_user: current_account_user).projects
     @project = projects.find(params[:id])
   rescue ActiveRecord::RecordNotFound
+    return if prompt_switch_for_project(params[:id])
+
     redirect_to projects_path
   end
 

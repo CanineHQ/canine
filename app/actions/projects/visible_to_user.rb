@@ -14,13 +14,13 @@ module Projects
 
       # Admins can see all projects in the account
       if account_user.admin_or_owner?
-        context.projects = Project.joins(:cluster).where(clusters: { account_id: account.id })
+        context.projects = account.projects
         next context
       end
 
       # If account has no teams, user can see all projects
       if account.teams.empty?
-        context.projects = Project.joins(:cluster).where(clusters: { account_id: account.id })
+        context.projects = account.projects
         next context
       end
 
@@ -46,8 +46,8 @@ module Projects
         resourceable_type: 'Cluster'
       ).pluck(:resourceable_id)
 
-      context.projects = Project.where(id: direct_project_ids)
-                                .or(Project.where(cluster_id: cluster_ids_via_teams))
+      context.projects = account.projects.where(id: direct_project_ids)
+                                .or(account.projects.where(cluster_id: cluster_ids_via_teams))
                                 .distinct
     end
   end

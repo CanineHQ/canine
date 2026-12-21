@@ -86,6 +86,10 @@ class AgentComputersController < ApplicationController
 
   def set_agent_computer
     @agent_computer = current_account.agent_computers.find(params[:id])
+  rescue ActiveRecord::RecordNotFound
+    return if prompt_switch_for_agent_computer(params[:id])
+
+    raise
   end
 
   # Clusters this person can see (teams can restrict them) that can run agent computers

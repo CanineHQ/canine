@@ -46,6 +46,7 @@ class Account < ApplicationRecord
   has_many :clusters, dependent: :destroy
   has_many :build_clouds, through: :clusters
   has_many :projects, through: :clusters
+  has_many :builds, through: :projects
   has_many :add_ons, through: :clusters
   has_many :services, through: :projects
   has_many :agent_computers, through: :account_users

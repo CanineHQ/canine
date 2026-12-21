@@ -11,5 +11,9 @@ class Clusters::BaseController < ApplicationController
   def set_cluster
     clusters = Clusters::VisibleToUser.execute(account_user: current_account_user).clusters
     @cluster = clusters.find(params[:cluster_id])
+  rescue ActiveRecord::RecordNotFound
+    return if prompt_switch_for_cluster(params[:cluster_id])
+
+    raise
   end
 end

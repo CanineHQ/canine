@@ -14,13 +14,13 @@ module Clusters
 
       # Admins can see all clusters in the account
       if account_user.admin_or_owner?
-        context.clusters = Cluster.where(account_id: account.id)
+        context.clusters = account.clusters
         next context
       end
 
       # If account has no teams, user can see all clusters
       if account.teams.empty?
-        context.clusters = Cluster.where(account_id: account.id)
+        context.clusters = account.clusters
         next context
       end
 
@@ -39,7 +39,7 @@ module Clusters
         resourceable_type: 'Cluster'
       ).pluck(:resourceable_id)
 
-      context.clusters = Cluster.where(id: cluster_ids).distinct
+      context.clusters = account.clusters.where(id: cluster_ids).distinct
     end
   end
 end

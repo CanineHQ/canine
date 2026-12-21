@@ -8,8 +8,7 @@ module Favorites
     promises :favorite, :action_taken
 
     executed do |context|
-      existing = Favorite.find_by(
-        user: context.user,
+      existing = context.user.favorites.find_by(
         account: context.account,
         favoriteable: context.favoriteable
       )
@@ -19,8 +18,7 @@ module Favorites
         context.favorite = nil
         context.action_taken = :removed
       else
-        context.favorite = Favorite.create!(
-          user: context.user,
+        context.favorite = context.user.favorites.create!(
           account: context.account,
           favoriteable: context.favoriteable
         )

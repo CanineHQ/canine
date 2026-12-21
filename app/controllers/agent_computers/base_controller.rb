@@ -8,5 +8,9 @@ class AgentComputers::BaseController < ApplicationController
 
   def set_agent_computer
     @agent_computer = current_account.agent_computers.find(params[:agent_computer_id])
+  rescue ActiveRecord::RecordNotFound
+    return if prompt_switch_for_agent_computer(params[:agent_computer_id])
+
+    raise
   end
 end

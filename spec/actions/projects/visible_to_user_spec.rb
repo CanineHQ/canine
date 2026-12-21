@@ -35,9 +35,9 @@ RSpec.describe Projects::VisibleToUser do
     end
 
     context 'when account has teams' do
-      let(:team) { create(:team, account: account) }
+      let!(:team) { create(:team, account: account) }
       let(:other_team) { create(:team, account: account) }
-      let!(:project3) { create(:project, cluster: cluster) }
+      let!(:project3) { create(:project, cluster: cluster, account: account) }
 
       context 'when user is not in any teams' do
         it 'returns no projects' do
@@ -64,8 +64,8 @@ RSpec.describe Projects::VisibleToUser do
 
       context 'when user has cluster access via team' do
         let(:cluster2) { create(:cluster, account: account) }
-        let!(:project4) { create(:project, cluster: cluster2) }
-        let!(:project5) { create(:project, cluster: cluster2) }
+        let!(:project4) { create(:project, cluster: cluster2, account: account) }
+        let!(:project5) { create(:project, cluster: cluster2, account: account) }
 
         before do
           team.users << user
@@ -82,7 +82,7 @@ RSpec.describe Projects::VisibleToUser do
 
       context 'when user has both direct project and cluster access' do
         let(:cluster2) { create(:cluster, account: account) }
-        let!(:project4) { create(:project, cluster: cluster2) }
+        let!(:project4) { create(:project, cluster: cluster2, account: account) }
 
         before do
           team.users << user

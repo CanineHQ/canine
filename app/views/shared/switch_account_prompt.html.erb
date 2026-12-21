@@ -1,0 +1,34 @@
+<div class="flex min-h-[60vh] items-center justify-center px-4">
+  <div class="card w-full max-w-md border border-base-content/10 bg-base-200 shadow-lg">
+    <div class="card-body items-center text-center">
+      <div class="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/15 text-primary">
+        <iconify-icon icon="lucide:arrow-left-right" height="24"></iconify-icon>
+      </div>
+
+      <h2 class="card-title text-xl">Switch organization?</h2>
+
+      <p class="mt-1 text-sm text-base-content/75">
+        <% if @resource_name.present? %>
+          The <%= @resource_label %> <strong class="text-base-content"><%= @resource_name %></strong> belongs to
+        <% else %>
+          This <%= @resource_label %> belongs to
+        <% end %>
+        <strong class="text-base-content"><%= @target_account.name %></strong>.
+      </p>
+
+      <p class="text-xs text-base-content/60">
+        You are currently viewing <strong><%= current_account.name %></strong>.
+      </p>
+
+      <div class="card-actions mt-5 flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
+        <%= button_to "Switch to #{@target_account.name}",
+              switch_account_path(@target_account, return_to: @return_to),
+              method: :put,
+              class: "btn btn-primary w-full sm:w-auto" %>
+        <%= link_to "Stay in #{current_account.name}",
+              root_path,
+              class: "btn btn-ghost w-full sm:w-auto" %>
+      </div>
+    </div>
+  </div>
+</div>

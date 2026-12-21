@@ -66,8 +66,11 @@ module Tools
 
         # The computers of the accounts that have agent computers (AgentComputer.enabled_for?)
         def agent_computers(account_users)
+          user = account_users.first&.user
+          return AgentComputer.none unless user
+
           account_ids = account_users.map(&:account).select { |account| AgentComputer.enabled_for?(account) }.map(&:id)
-          AgentComputer.joins(:account_user).where(account_users: { account_id: account_ids })
+          user.agent_computers.where(accounts: { id: account_ids })
         end
 
         def find_add_on(add_on_id, account_users)

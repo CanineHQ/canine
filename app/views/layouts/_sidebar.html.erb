@@ -31,17 +31,24 @@
         <ul class="flex-1 overflow-y-auto px-3">
           <% ([current_account] + other_accounts.to_a).each do |account| %>
             <% current = account == current_account %>
-            <li data-account-switcher-target="item" data-name="<%= account.name %>">
+            <% is_default = account.id == current_user.default_account_id %>
+            <li data-account-switcher-target="item" data-name="<%= account.name %>" class="group flex items-center gap-2 rounded-lg pr-3 <%= current ? 'bg-base-content/10' : 'hover:bg-base-content/10' %>">
               <%= link_to (current ? root_path : switch_account_path(account)),
                     data: (current ? {} : { turbo_method: :put }),
-                    class: "flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-base-content/10" do %>
-                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-base-content/10 text-sm font-semibold text-base-content/80">
+                    class: "flex min-w-0 flex-1 items-center gap-3 py-2 pl-3" do %>
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-sm font-semibold <%= current ? 'bg-primary text-primary-content' : 'bg-base-content/10 text-base-content/80' %>">
                   <%= account.name.strip.first&.upcase %>
                 </span>
-                <span class="min-w-0 flex-1 truncate text-base" title="<%= account.name %>"><%= account.name %></span>
-                <% if current %>
-                  <iconify-icon icon="lucide:check" class="shrink-0 text-base-content/70" height="18"></iconify-icon>
-                <% end %>
+                <span class="min-w-0 flex-1 truncate text-base <%= 'font-semibold' if current %>" title="<%= account.name %>"><%= account.name %></span>
+              <% end %>
+              <% if is_default %>
+                <span class="badge badge-ghost badge-sm shrink-0">Default</span>
+              <% else %>
+                <%= button_to "Set as default",
+                      set_default_account_path(account),
+                      method: :patch,
+                      form: { class: "hidden shrink-0 group-hover:block" },
+                      class: "btn btn-ghost btn-xs text-base-content/70 hover:bg-base-content/15 hover:text-base-content" %>
               <% end %>
             </li>
           <% end %>

@@ -174,6 +174,8 @@ class AddOnsController < ApplicationController
     @add_on = add_ons.find(params[:id])
     @service = K8::Helm::Service.create_from_add_on(K8::Connection.new(@add_on, current_user))
   rescue ActiveRecord::RecordNotFound
+    return if prompt_switch_for_add_on(params[:id])
+
     redirect_to add_ons_path
   end
 end
