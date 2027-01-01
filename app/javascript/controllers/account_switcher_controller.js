@@ -16,9 +16,11 @@ export default class extends Controller {
     this.itemTargets.forEach((item) => {
       const match = item.dataset.name.toLowerCase().includes(query);
       item.hidden = !match;
+      item.classList.toggle("hidden", !match);
       if (match) visible++;
     });
     this.emptyTarget.hidden = visible > 0;
+    this.emptyTarget.classList.toggle("hidden", visible > 0);
   }
 
   newOrganization() {
