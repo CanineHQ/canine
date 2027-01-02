@@ -16,8 +16,9 @@ class AgentComputersController < ApplicationController
   end
 
   def update
-    if @agent_computer.update(model_params)
-      redirect_to edit_agent_computer_path(@agent_computer), notice: update_notice
+    result = AgentComputers::Update.call(@agent_computer, model_params)
+    if result.success?
+      redirect_to edit_agent_computer_path(@agent_computer), notice: result.notice
     else
       render :edit, status: :unprocessable_entity
     end
@@ -99,14 +100,6 @@ class AgentComputersController < ApplicationController
 
   # What can change after create: a computer's name and cluster are fixed (its namespace and VM live there)
   def model_params
-    params.require(:agent_computer).permit(:planning_model, :browse_model, :coding_model, :coding_agent, :memory)
-  end
-
-  # A booted VM keeps the memory it started with; StartJob applies the new size
-  def update_notice
-    return "Settings saved." unless @agent_computer.saved_change_to_memory?
-    return "Memory set to #{@agent_computer.memory}." if @agent_computer.stopped?
-
-    "Memory set to #{@agent_computer.memory}. Stop and start the computer to apply it."
+    params.require(:agent_computer).permit(:planning_model, :browse_model, :coding_model, :coding_agent, :memory, :disk_size)
   end
 end

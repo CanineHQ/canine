@@ -53,7 +53,7 @@ class AgentComputers::Omarchy
         "runStrategy" => "Always",
         "dataVolumeTemplates" => [
           data_volume("#{@computer.name}-iso", { "http" => { "url" => ISO_URL } }, ISO_DISK_SIZE),
-          data_volume("#{@computer.name}-root", { "blank" => {} }, AgentComputer::DISK_SIZE)
+          data_volume("#{@computer.name}-root", { "blank" => {} }, @computer.disk_size)
         ],
         "template" => {
           "metadata" => { "labels" => labels.dup },
@@ -139,7 +139,7 @@ class AgentComputers::Omarchy
 
   # The configurator's own output format (archinstall), for a full-disk install on the VM's virtio disk
   def user_configuration
-    disk = AgentComputer::DISK_SIZE.delete_suffix("Gi").to_i * GIB - 64 * MIB # stay a little under the disk size
+    disk = @computer.disk_size_gib * GIB - 64 * MIB # stay a little under the disk size
     boot_start = MIB
     boot_size = 2 * GIB
     main_start = boot_start + boot_size

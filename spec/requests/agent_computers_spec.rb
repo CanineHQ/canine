@@ -57,4 +57,31 @@ RSpec.describe "Agent computers", type: :request do
     expect(response).to have_http_status(:unprocessable_entity)
     expect(computer.reload.memory).to eq("16Gi")
   end
+
+  it "lets disk size grow live when running, defers until start when stopped, and forbids shrinking" do
+    get new_agent_computer_path
+    expect(response.body).to include("Disk size", "60Gi", "100Gi")
+
+    computer.update!(status: :running)
+    get edit_agent_computer_path(computer)
+    expect(response.body).to include("Resize disk", "60Gi disk")
+
+    expect {
+      patch agent_computer_path(computer), params: { agent_computer: { disk_size: "100Gi" } }
+    }.to have_enqueued_job(AgentComputers::ResizeDiskJob).with(computer, "60Gi")
+    expect(flash[:notice]).to eq("Disk size set to 100Gi. Resizing live in the background.")
+    expect(computer.reload.disk_size).to eq("100Gi")
+
+    patch agent_computer_path(computer), params: { agent_computer: { disk_size: "60Gi" } }
+    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response.body).to include("cannot be smaller than the current size (100Gi)")
+    expect(computer.reload.disk_size).to eq("100Gi")
+
+    computer.update!(status: :stopped)
+    expect {
+      patch agent_computer_path(computer), params: { agent_computer: { disk_size: "150Gi" } }
+    }.not_to have_enqueued_job(AgentComputers::ResizeDiskJob)
+    expect(flash[:notice]).to eq("Disk size set to 150Gi. It will be resized on the next start.")
+    expect(computer.reload.disk_size).to eq("150Gi")
+  end
 end

@@ -7,6 +7,7 @@
 #  coding_agent       :string
 #  coding_model       :string
 #  computer_use_token :string
+#  disk_size          :string           default("60Gi"), not null
 #  failure            :text
 #  memory             :string           default("8Gi"), not null
 #  name               :string           not null
@@ -88,6 +89,17 @@ class AgentComputer < ApplicationRecord
     Option.new("32Gi", "32Gi", "large builds or data work", false, "lucide:memory-stick", nil)
   ].freeze
 
+  # The VM's root disk size, picked per computer (the disk_size column; grow-only after create). Increasing it on a
+  # running computer expands the disk image, GPT partition, and btrfs filesystem live; on a stopped computer it applies
+  # automatically on the next start. See AgentComputers::DiskResize.
+  DISK_SIZE_OPTIONS = [
+    Option.new("60Gi", "60Gi", "default for everyday tasks", true, "lucide:hard-drive", nil),
+    Option.new("100Gi", "100Gi", "larger repos and Docker images", false, "lucide:hard-drive", nil),
+    Option.new("150Gi", "150Gi", "heavy builds and multiple projects", false, "lucide:hard-drive", nil),
+    Option.new("200Gi", "200Gi", "large datasets and media", false, "lucide:hard-drive", nil),
+    Option.new("500Gi", "500Gi", "dedicated large storage", false, "lucide:hard-drive", nil)
+  ].freeze
+
   belongs_to :account_user
   belongs_to :cluster
   has_many :tasks, dependent: :destroy
@@ -127,8 +139,10 @@ class AgentComputer < ApplicationRecord
                    length: { maximum: 63 - NAMESPACE_PREFIX.length },
                    format: { with: /\A[a-z0-9-]+\z/, message: "must be lowercase, numbers, and hyphens only" }
   validates :memory, inclusion: { in: MEMORY_OPTIONS.map(&:id) }
+  validates :disk_size, inclusion: { in: DISK_SIZE_OPTIONS.map(&:id) }
 
   validate :cluster_in_account
+  validate :disk_size_cannot_shrink, on: :update
   before_validation :assign_namespace, on: :create
   before_create :generate_guest_credentials
 
@@ -137,6 +151,17 @@ class AgentComputer < ApplicationRecord
   # A job couldn't bring the VM where it was going
   def fail!(error)
     update!(status: :failed, failure: error.message)
+  end
+
+  # Numeric GiB value of a disk_size string like "100Gi"
+  def disk_size_gib(value = disk_size)
+    value.to_s.delete_suffix("Gi").to_i
+  end
+
+  # Disk sizes selectable for this computer (existing computers can only grow)
+  def available_disk_size_options
+    current = persisted? ? disk_size_gib(disk_size_in_database) : 0
+    DISK_SIZE_OPTIONS.select { |opt| disk_size_gib(opt.id) >= current }
   end
 
   # OpenSSH authorized_keys line for the key Canine uses to reach the guest
@@ -158,6 +183,13 @@ class AgentComputer < ApplicationRecord
 
   def cluster_in_account
     errors.add(:cluster, "must be one of this account's") if cluster && account_user && cluster.account_id != account_user.account_id
+  end
+
+  def disk_size_cannot_shrink
+    return unless disk_size_changed? && disk_size_in_database.present?
+    return if disk_size_gib(disk_size) >= disk_size_gib(disk_size_in_database)
+
+    errors.add(:disk_size, "cannot be smaller than the current size (#{disk_size_in_database})")
   end
 
   def assign_namespace

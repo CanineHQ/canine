@@ -26,5 +26,16 @@ RSpec.describe AgentComputers::Omarchy do
     volumes = vm.dig("spec", "template", "spec", "volumes").to_h { |v| [ v["name"], v ] }
     expect(volumes.dig("cidata", "configMap")).to eq("name" => "desk-cidata", "volumeLabel" => "cidata")
     expect(vm.dig("spec", "dataVolumeTemplates", 0, "spec", "source", "http", "url")).to eq(described_class::ISO_URL)
+    expect(vm.dig("spec", "dataVolumeTemplates", 1, "spec", "storage", "resources", "requests", "storage")).to eq("60Gi")
+  end
+
+  it "sizes the root DataVolume and partition layout from the computer's disk_size" do
+    computer.update!(disk_size: "150Gi")
+    vm = YAML.safe_load(omarchy.virtual_machine_yaml({}))
+    expect(vm.dig("spec", "dataVolumeTemplates", 1, "spec", "storage", "resources", "requests", "storage")).to eq("150Gi")
+
+    config = JSON.parse(YAML.safe_load(omarchy.cidata_config_map_yaml).dig("data", "user_configuration.json"))
+    main = config.dig("disk_config", "device_modifications", 0, "partitions", 1)
+    expect(main.dig("start", "value") + main.dig("size", "value")).to be_between(149 * 1024**3, 150 * 1024**3)
   end
 end

@@ -55,6 +55,20 @@
               placeholder: ""
             )) %>
           <% end %>
+
+          <%= render(FormFieldComponent.new(
+            label: "Disk size",
+            description: "Root disk storage for the computer. You can grow it later, but not shrink it."
+          )) do %>
+            <%= render(RichSelectComponent.new(
+              name: "agent_computer[disk_size]",
+              id: "agent_computer_disk_size",
+              collection: AgentComputer::DISK_SIZE_OPTIONS,
+              selected: form.object.disk_size,
+              partial: "agent_computers/option_item",
+              placeholder: ""
+            )) %>
+          <% end %>
         </div>
 
         <div class="form-footer">

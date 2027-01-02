@@ -34,12 +34,28 @@ module AgentComputers
     private
 
     # Back up: the TURN credentials it had may have expired while it was stopped, and Selkies picks up new ones as
-    # they're written
+    # they're written. If disk_size was raised while stopped, expand the disk now that the VM is up.
     def started(agent_computer)
       agent_computer.running!
+      refresh_turn(agent_computer)
+      resize_disk_if_needed(agent_computer)
+    end
+
+    def refresh_turn(agent_computer)
       AgentComputers::Turn.refresh(agent_computer) if AgentComputers::Turn.configured?
     rescue AgentComputers::Turn::Error, AgentComputers::GuestShell::Error => e
       Rails.logger.warn("Couldn't refresh TURN credentials on #{agent_computer.name}: #{e.message}") # RefreshTurnJob tries again
+    end
+
+    def resize_disk_if_needed(agent_computer)
+      AgentComputers::DiskResize.new(agent_computer).call
+    rescue AgentComputers::DiskResize::Error => e
+      attrs = { failure: "Disk resize to #{agent_computer.disk_size} failed: #{e.message}", updated_at: Time.current }
+      if !e.is_a?(AgentComputers::DiskResize::GuestResizeError) && AgentComputer::DISK_SIZE_OPTIONS.any? { |o| o.id == e.current_disk_size }
+        attrs[:disk_size] = e.current_disk_size
+      end
+      agent_computer.update_columns(attrs)
+      Rails.logger.error("Failed to resize disk on start for agent computer #{agent_computer.id}: #{e.message}")
     end
 
     def desktop_streaming?(kubectl, agent_computer)
