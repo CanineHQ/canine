@@ -36,7 +36,7 @@
     </div>
     <div>
       <div class="text-xs uppercase tracking-wide text-base-content/50">Machine</div>
-      <div class="mt-1 font-mono text-xs break-all">Omarchy <%= AgentComputers::Omarchy::VERSION %> · <%= AgentComputer::CPU_CORES %> cores, <%= @agent_computer.memory %> RAM, <%= AgentComputer::DISK_SIZE %> disk</div>
+      <div class="mt-1 font-mono text-xs break-all">Omarchy <%= AgentComputers::Omarchy::VERSION %> · <%= AgentComputer::CPU_CORES %> cores, <%= @agent_computer.memory_in_database %> RAM, <%= @agent_computer.disk_size_in_database %> disk</div>
     </div>
     <div>
       <div class="text-xs uppercase tracking-wide text-base-content/50">Last Updated</div>
@@ -56,6 +56,7 @@
   <% end %>
 
   <div class="divider"></div>
+  <%= render "shared/error_messages", resource: @agent_computer %>
   <div class="mb-4">
     <h6 class="text-sm font-semibold">Memory</h6>
     <p class="text-xs text-base-content/60">RAM reserved for this computer on its node. A running computer keeps what it
@@ -79,12 +80,33 @@
 
   <div class="divider"></div>
   <div class="mb-4">
+    <h6 class="text-sm font-semibold">Disk</h6>
+    <p class="text-xs text-base-content/60">Root disk storage for this computer. Disks can only be grown — resizes live
+      while running, or on the next start when stopped.</p>
+  </div>
+  <%= form_with(model: @agent_computer) do |form| %>
+    <%= render(FormFieldComponent.new(label: "Disk size", description: "Choose a larger size to expand the root partition and filesystem.")) do %>
+      <%= render(RichSelectComponent.new(
+        name: "agent_computer[disk_size]",
+        id: "agent_computer_disk_size",
+        collection: @agent_computer.available_disk_size_options,
+        selected: @agent_computer.disk_size_in_database,
+        partial: "agent_computers/option_item",
+        placeholder: ""
+      )) %>
+    <% end %>
+    <div class="form-footer">
+      <%= form.button "Resize disk", class: "btn btn-primary", data: { turbo_submits_with: "Saving..." } %>
+    </div>
+  <% end %>
+
+  <div class="divider"></div>
+  <div class="mb-4">
     <h6 class="text-sm font-semibold">Models</h6>
     <p class="text-xs text-base-content/60">Which OpenRouter models this computer's runs use. A task picks its own
       planning model.</p>
   </div>
   <%= form_with(model: @agent_computer) do |form| %>
-    <%= render "shared/error_messages", resource: form.object %>
     <div class="space-y-8">
       <% [
            [:planning_model, "Planning model", "Plans and runs the session.", AgentComputer::MODELS, AgentComputer::Task::DEFAULT_MODEL],

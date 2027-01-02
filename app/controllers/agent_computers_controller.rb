@@ -16,7 +16,12 @@ class AgentComputersController < ApplicationController
   end
 
   def update
+    previous_disk_size = @agent_computer.disk_size
     if @agent_computer.update(model_params)
+      if @agent_computer.saved_change_to_disk_size? && @agent_computer.running?
+        @agent_computer.update_column(:failure, nil) if @agent_computer.failure.present?
+        AgentComputers::ResizeDiskJob.perform_later(@agent_computer, previous_disk_size)
+      end
       redirect_to edit_agent_computer_path(@agent_computer), notice: update_notice
     else
       render :edit, status: :unprocessable_entity
@@ -99,11 +104,16 @@ class AgentComputersController < ApplicationController
 
   # What can change after create: a computer's name and cluster are fixed (its namespace and VM live there)
   def model_params
-    params.require(:agent_computer).permit(:planning_model, :browse_model, :coding_model, :coding_agent, :memory)
+    params.require(:agent_computer).permit(:planning_model, :browse_model, :coding_model, :coding_agent, :memory, :disk_size)
   end
 
-  # A booted VM keeps the memory it started with; StartJob applies the new size
+  # A booted VM keeps the memory it started with (StartJob applies it); disk_size grows live when running or on next start
   def update_notice
+    if @agent_computer.saved_change_to_disk_size?
+      return "Disk size set to #{@agent_computer.disk_size}. Resizing live in the background." if @agent_computer.running?
+
+      return "Disk size set to #{@agent_computer.disk_size}. It will be resized on the next start."
+    end
     return "Settings saved." unless @agent_computer.saved_change_to_memory?
     return "Memory set to #{@agent_computer.memory}." if @agent_computer.stopped?
 
